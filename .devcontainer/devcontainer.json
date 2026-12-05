@@ -1,0 +1,36 @@
+// CIS 285 Final Project – Spliit
+// Students: DO NOT modify this folder.
+{
+  "name": "CIS 285 Final - Spliit",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "app",
+  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
+
+  // Runs once when the Codespace is created: .env, npm install, DB migrations, demo seed
+  "postCreateCommand": "bash .devcontainer/post-create.sh",
+
+  // Runs every time VS Code attaches: start the app
+  "postAttachCommand": {
+    "app": "npm run dev"
+  },
+
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": { "label": "Spliit", "onAutoForward": "openBrowser" }
+  },
+
+  "hostRequirements": { "cpus": 2, "memory": "8gb" },
+
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "Prisma.prisma",
+        "jebbs.plantuml",
+        "esbenp.prettier-vscode"
+      ]
+    },
+    "codespaces": {
+      "openFiles": ["README.md"]
+    }
+  }
+}
