@@ -1,0 +1,24 @@
+
+@startuml sequence
+title Close/Reopen Group - Sequence Diagram
+
+actor User
+participant "Group Header UI" as UI
+participant "tRPC Groups Router" as Router
+participant "Close/Reopen Procedure" as Procedure
+participant "Group API Logic" as API
+database "PostgreSQL" as DB
+
+User -> UI : Click Close/Reopen
+UI -> Router : Send groupId and requested state
+Router -> Procedure : Validate input
+Procedure -> API : Update group status
+API -> DB : Update Group.isClosed
+DB --> API : Updated group
+API --> Procedure : Success
+Procedure --> Router : Mutation result
+Router --> UI : Success response
+UI -> UI : Refresh group data
+UI --> User : Show updated status
+
+@enduml

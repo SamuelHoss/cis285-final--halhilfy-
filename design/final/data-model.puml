@@ -1,0 +1,125 @@
+@startuml data_model
+title Splitit - Final Data Model
+
+hide methods
+skinparam classAttributeIconSize 0
+
+class Group {
+  id : String
+  name : String
+  information : String?
+  currency : String
+  currencyCode : String?
+  createdAt : DateTime
+  deleteAt : DateTime?
+  --
+  isClosed : Boolean = false
+}
+
+class Participant {
+  id : String
+  name : String
+  groupId : String
+}
+
+class Category {
+  id : Int
+  grouping : String
+  name : String
+}
+
+class Expense {
+  id : String
+  groupId : String
+  expenseDate : DateTime
+  title : String
+  categoryId : Int
+  amount : Int
+  originalAmount : Int?
+  originalCurrency : String?
+  conversionRate : Decimal?
+  paidById : String
+  isReimbursement : Boolean
+  splitMode : SplitMode
+  createdAt : DateTime
+  notes : String?
+  recurrenceRule : RecurrenceRule?
+  recurringExpenseLinkId : String?
+}
+
+class ExpensePaidFor {
+  expenseId : String
+  participantId : String
+  shares : Int = 1
+  --
+  Primary Key: expenseId + participantId
+}
+
+class ExpenseDocument {
+  id : String
+  url : String
+  width : Int
+  height : Int
+  expenseId : String?
+}
+
+class RecurringExpenseLink {
+  id : String
+  groupId : String
+  currentFrameExpenseId : String
+  nextExpenseCreatedAt : DateTime?
+  nextExpenseDate : DateTime
+  anchorDay : Int?
+}
+
+class Activity {
+  id : String
+  groupId : String
+  time : DateTime
+  activityType : ActivityType
+  participantId : String?
+  expenseId : String?
+  data : String?
+}
+
+enum SplitMode {
+  EVENLY
+  BY_SHARES
+  BY_PERCENTAGE
+  BY_AMOUNT
+}
+
+enum RecurrenceRule {
+  NONE
+  DAILY
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
+enum ActivityType {
+  UPDATE_GROUP
+  CREATE_EXPENSE
+  UPDATE_EXPENSE
+  DELETE_EXPENSE
+  SCHEDULE_GROUP_DELETION
+  RESTORE_GROUP
+}
+
+Group "1" -- "*" Participant
+Group "1" -- "*" Expense
+Group "1" -- "*" Activity
+
+Participant "1" -- "*" Expense : paidBy
+Participant "1" -- "*" ExpensePaidFor
+Expense "1" -- "*" ExpensePaidFor
+
+Category "0..1" -- "*" Expense
+Expense "0..1" -- "*" ExpenseDocument
+Expense "1" -- "0..1" RecurringExpenseLink
+
+SplitMode .. Expense
+RecurrenceRule .. Expense
+ActivityType .. Activity
+
+@enduml

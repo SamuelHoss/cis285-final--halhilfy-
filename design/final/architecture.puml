@@ -1,0 +1,56 @@
+
+@startuml
+title Close/Reopen Group - Architecture
+
+actor User
+
+package "Frontend - Next.js" {
+  component "Group Header" as Header
+  component "Close/Reopen Control" as Toggle
+  component "Closed Status Banner" as Banner
+  component "Expense UI" as ExpenseUI
+  component "Current Group Context" as Context
+}
+
+package "Backend - tRPC" {
+  component "Groups Router" as GroupsRouter
+  component "Close/Reopen Procedure" as CloseProcedure
+  component "Create Expense Procedure" as CreateProcedure
+  component "Update Expense Procedure" as UpdateProcedure
+  component "Delete Expense Procedure" as DeleteProcedure
+}
+
+package "Shared API Layer" {
+  component "Group Status Logic" as GroupLogic
+  component "Expense API Functions" as ExpenseLogic
+}
+
+database "PostgreSQL" {
+  component "Group Table\nisClosed" as GroupTable
+  component "Expense Table" as ExpenseTable
+}
+
+User --> Header
+Header --> Toggle
+Header --> Banner
+Context --> Header
+User --> ExpenseUI
+
+Toggle --> GroupsRouter
+GroupsRouter --> CloseProcedure
+CloseProcedure --> GroupLogic
+GroupLogic --> GroupTable
+
+ExpenseUI --> CreateProcedure
+ExpenseUI --> UpdateProcedure
+ExpenseUI --> DeleteProcedure
+
+CreateProcedure --> ExpenseLogic
+UpdateProcedure --> ExpenseLogic
+DeleteProcedure --> ExpenseLogic
+
+ExpenseLogic --> GroupLogic
+GroupLogic --> GroupTable
+ExpenseLogic --> ExpenseTable
+
+@enduml
