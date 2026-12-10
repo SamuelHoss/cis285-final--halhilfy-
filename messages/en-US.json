@@ -119,7 +119,8 @@
     },
     "InformationField": {
       "label": "Group information",
-      "placeholder": "What information is relevant to group participants?"
+      "placeholder": "What information is relevant to group participants?",
+      "closed": "This group is closed. Reopen it to edit its information."
     },
     "CurrencyField": {
       "label": "Currency symbol",

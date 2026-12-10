@@ -2,7 +2,7 @@
 
 - **Student:** Hassan Alhilfy
 - **Feature:** Close and reopen groups. A closed group stays fully viewable, but its expenses can't be added, edited or deleted until it is reopened.
-- **Status:** In development on the `feature/halhilfy-final` branch. Not yet merged into `main`.
+- **Status:** Merged into `main` through PR #1 (the feature) and PR #2 (a follow-up fix for the expense dropdowns). A further fix that locks the group Information while a group is closed is implemented on the `fix/disable-closed-group-info` branch but not yet committed or merged, so it is not part of `main` yet.
 
 ### What the feature does
 
@@ -10,7 +10,8 @@
 - **Visible status.** A closed group shows a "Closed" badge and a notice on every page, and the notice has its own **Reopen group** button.
 - **Read-only while closed.** Expenses, balances and reimbursements stay visible, but add-expense controls and **Mark as paid** are hidden, and the expense edit page is read-only.
 - **Enforced on the server.** Creating, editing or deleting an expense in a closed group is rejected by the server, not just hidden in the UI.
-- **Participants kept.** Participants can't be removed while the group is closed.
+- **Participants kept.** While the group is closed, participants can't be removed. The group name and currency can still be edited.
+- **Information locked (pending merge).** With the fix on `fix/disable-closed-group-info`, which is not yet merged, the group's Information also can't be changed while the group is closed.
 - **Recurring expenses.** They pause while a group is closed. Occurrences that came due while it was closed are added when it is reopened.
 
 ### How to try it
@@ -22,7 +23,9 @@
 ### Links
 
 - **Feature plan:** [`docs/final/feature-plan.md`](docs/final/feature-plan.md)
-- **Pull request:** _PR URL to be added once the pull request is created._
+- **Pull requests:**
+  - [PR #1: Close and reopen groups](https://github.com/SamuelHoss/cis285-final--halhilfy-/pull/1)
+  - [PR #2: Properly disable expense dropdowns in closed groups](https://github.com/SamuelHoss/cis285-final--halhilfy-/pull/2)
 
 ### Credit
 
