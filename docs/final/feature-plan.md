@@ -1,7 +1,7 @@
 # Feature plan: Close a group
 
 - **Feature:** F1: Close a group (close and reopen)
-- **Branch:** `feature/halhilfy-final`
+- **Branches:** `feature/halhilfy-final` (merged as PR #1), `fix/disable-closed-expense-fields` (merged as PR #2) and `fix/disable-closed-group-info` (Information fix: implemented, not yet committed or merged)
 - **Base application:** [Spliit](https://github.com/spliit-app/spliit) (MIT License)
 
 When a group is closed, its members can still view everything, but no one can add, edit or delete expenses until the group is reopened. Recurring expenses pause while the group is closed and catch up when it is reopened.
@@ -89,29 +89,31 @@ Status is taken from Git. **Created** means the file is new since the template's
 
 ### UI
 
-| File                                                                | Status   | Purpose                                                                                                    |
-| ------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------- |
-| `src/components/close-group-button.tsx`                             | Created  | `useSetGroupClosed` hook, the `CloseGroupButton` (with a confirmation dialog) and the `ReopenGroupButton`. |
-| `src/app/groups/[groupId]/closed-group-notice.tsx`                  | Created  | Notice shown on every group page while the group is closed, with a Reopen button.                          |
-| `src/components/group-form.tsx`                                     | Modified | Settings form: adds the Close/Reopen card and disables removing participants while closed.                 |
-| `src/app/groups/[groupId]/layout.client.tsx`                        | Modified | Renders `ClosedGroupNotice` under the group header.                                                        |
-| `src/app/groups/[groupId]/group-header.tsx`                         | Modified | Shows a "Closed" badge next to the group name.                                                             |
-| `src/app/groups/[groupId]/expenses/page.client.tsx`                 | Modified | Hides the add-expense and create-from-receipt buttons while closed.                                        |
-| `src/app/groups/[groupId]/expenses/expense-list.tsx`                | Modified | Hides the "create the first expense" link while closed.                                                    |
-| `src/app/groups/[groupId]/expenses/create-expense-form.tsx`         | Modified | Shows a "group is closed" message instead of the form when the create page is opened for a closed group.   |
-| `src/app/groups/[groupId]/expenses/edit-expense-form.tsx`           | Modified | Wraps the form in a disabled `fieldset` and passes `readOnly` while closed.                                |
-| `src/app/groups/[groupId]/expenses/expense-form.tsx`                | Modified | Adds a `readOnly` mode: no Save or Delete button, submission ignored, a "Back" button.                     |
-| `src/app/groups/[groupId]/reimbursement-list.tsx`                   | Modified | Adds a `canMarkAsPaid` option that hides the "Mark as paid" link.                                          |
-| `src/app/groups/[groupId]/balances/balances-and-reimbursements.tsx` | Modified | Turns `canMarkAsPaid` off while the group is closed.                                                       |
-| `messages/en-US.json`                                               | Modified | English text for the new UI. Other locales fall back to English.                                           |
+| File                                                                | Status   | Purpose                                                                                                                                                       |
+| ------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/components/close-group-button.tsx`                             | Created  | `useSetGroupClosed` hook, the `CloseGroupButton` (with a confirmation dialog) and the `ReopenGroupButton`.                                                    |
+| `src/app/groups/[groupId]/closed-group-notice.tsx`                  | Created  | Notice shown on every group page while the group is closed, with a Reopen button.                                                                             |
+| `src/components/group-form.tsx`                                     | Modified | Settings form: adds the Close/Reopen card, disables removing participants while closed, and disables the Information field with an explanation while closed.  |
+| `src/app/groups/[groupId]/layout.client.tsx`                        | Modified | Renders `ClosedGroupNotice` under the group header.                                                                                                           |
+| `src/app/groups/[groupId]/group-header.tsx`                         | Modified | Shows a "Closed" badge next to the group name.                                                                                                                |
+| `src/app/groups/[groupId]/expenses/page.client.tsx`                 | Modified | Hides the add-expense and create-from-receipt buttons while closed.                                                                                           |
+| `src/app/groups/[groupId]/expenses/expense-list.tsx`                | Modified | Hides the "create the first expense" link while closed.                                                                                                       |
+| `src/app/groups/[groupId]/expenses/create-expense-form.tsx`         | Modified | Shows a "group is closed" message instead of the form when the create page is opened for a closed group.                                                      |
+| `src/app/groups/[groupId]/expenses/edit-expense-form.tsx`           | Modified | Wraps the form in a disabled `fieldset` and passes `readOnly` while closed.                                                                                   |
+| `src/app/groups/[groupId]/expenses/expense-form.tsx`                | Modified | Adds a `readOnly` mode: no Save or Delete button, submission ignored, a "Back" button, and the Paid by, Expense Recurrence and Split mode dropdowns disabled. |
+| `src/app/groups/[groupId]/reimbursement-list.tsx`                   | Modified | Adds a `canMarkAsPaid` option that hides the "Mark as paid" link.                                                                                             |
+| `src/app/groups/[groupId]/balances/balances-and-reimbursements.tsx` | Modified | Turns `canMarkAsPaid` off while the group is closed.                                                                                                          |
+| `messages/en-US.json`                                               | Modified | English text for the new UI. Other locales fall back to English.                                                                                              |
 
 ### Tests
 
-| File                                                  | Status   | Purpose                                                                                               |
-| ----------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------- |
-| `src/lib/api.test.ts`                                 | Modified | Unit tests for `setGroupClosed` and the closed-group rules in `src/lib/api.ts`, with Prisma mocked.   |
-| `src/trpc/routers/groups/setClosed.procedure.test.ts` | Created  | Unit tests for the `groups.setClosed` procedure: success, idempotency, `NOT_FOUND` and invalid input. |
-| `src/lib/recurring-closed-groups.test.ts`             | Created  | Tests that recurring expenses pause and catch up, against an in-memory Prisma stand-in.               |
+| File                                                           | Status   | Purpose                                                                                                                                                   |
+| -------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/api.test.ts`                                          | Modified | Unit tests for `setGroupClosed` and the closed-group rules in `src/lib/api.ts`, with Prisma mocked.                                                       |
+| `src/trpc/routers/groups/setClosed.procedure.test.ts`          | Created  | Unit tests for the `groups.setClosed` procedure: success, idempotency, `NOT_FOUND` and invalid input.                                                     |
+| `src/lib/recurring-closed-groups.test.ts`                      | Created  | Tests that recurring expenses pause and catch up, against an in-memory Prisma stand-in.                                                                   |
+| `src/app/groups/[groupId]/expenses/edit-expense-form.test.tsx` | Created  | Component tests: the edit form's dropdowns are disabled and cannot be opened while closed, and work again when open or reopened.                          |
+| `src/components/group-form.test.tsx`                           | Created  | Component tests: the Information field is disabled with an explanation while closed, other settings still save, and it is editable when open or reopened. |
 
 ### Seed and demo
 
@@ -123,14 +125,14 @@ Status is taken from Git. **Created** means the file is new since the template's
 
 ### Documentation
 
-| File                             | Status             | Purpose                                                                                |
-| -------------------------------- | ------------------ | -------------------------------------------------------------------------------------- |
-| `docs/final/feature-plan.md`     | Created            | This plan.                                                                             |
-| `design/final/architecture.puml` | Created            | Architecture diagram of the existing system, with the feature's additions highlighted. |
-| `design/final/data-model.puml`   | Created            | Data model diagram of all Prisma models and enums.                                     |
-| `design/final/sequence.puml`     | Created            | Sequence diagram for closing a group.                                                  |
-| `AI_LOG.md`                      | Created            | Record of AI assistance.                                                               |
-| `README.md`                      | Modified (planned) | Will gain the "CIS 285 Final Project" section. Not yet changed.                        |
+| File                             | Status   | Purpose                                                                                |
+| -------------------------------- | -------- | -------------------------------------------------------------------------------------- |
+| `docs/final/feature-plan.md`     | Created  | This plan.                                                                             |
+| `design/final/architecture.puml` | Created  | Architecture diagram of the existing system, with the feature's additions highlighted. |
+| `design/final/data-model.puml`   | Created  | Data model diagram of all Prisma models and enums.                                     |
+| `design/final/sequence.puml`     | Created  | Sequence diagram for closing a group.                                                  |
+| `AI_LOG.md`                      | Created  | Record of AI assistance.                                                               |
+| `README.md`                      | Modified | Adds the "CIS 285 Final Project" section at the top.                                   |
 
 No files under `.devcontainer/` and no existing migrations are changed.
 
@@ -154,13 +156,15 @@ No files under `.devcontainer/` and no existing migrations are changed.
 - **Given** a closed group, **when** a user views it, **then** they can still read all expenses, balances, statistics and activity, but:
   - the add-expense and create-from-receipt buttons are hidden
   - "Mark as paid" is hidden
-  - the expense edit page is read-only, with no Save or Delete button
+  - the expense edit page is read-only, with no Save or Delete button, and its Paid by, Expense Recurrence and Split mode dropdowns cannot be opened
   - opening the create-expense URL shows a "group is closed" message instead of the form
 
-**FR4: Participants are kept while closed**
+**FR4: Participants and information are kept while closed**
 
-- **Given** a closed group, **when** a user saves Settings, **then** changes to the name, information, currency or added participants are saved.
+- **Given** a closed group, **when** a user saves Settings, **then** changes to the name, currency, participant names or added participants are saved.
 - **But** removing an existing participant is disabled in the form and rejected by the server with `FORBIDDEN`, because deleting a participant would also delete the expenses they paid.
+- **And** the Information field is disabled, with the message "This group is closed. Reopen it to edit its information." Changing the information is rejected by the server with `FORBIDDEN`; sending it unchanged, as the form does when other settings are saved, is accepted.
+- **When** the group is reopened, **then** the Information field can be edited and saved again.
 
 **FR5: Recurring expenses pause and catch up**
 
@@ -174,13 +178,13 @@ No files under `.devcontainer/` and no existing migrations are changed.
 
 **NFR1: Server-side enforcement.** The closed-group rule is enforced in the shared server functions in `src/lib/api.ts` (`createExpense`, `updateExpense`, `deleteExpense`, `updateGroup`), not only in the UI.
 
-- Every request that would change a closed group's expenses is rejected with `FORBIDDEN` before any database write, whatever the UI shows.
+- Every request that would change a closed group's expenses, remove its participants or change its information is rejected with `FORBIDDEN` before any database write, whatever the UI shows.
 - **Verification:** the unit tests in `src/lib/api.test.ts` call each function directly for a closed group and assert the error and that no write method was called.
 
 ### 3.3 Out of scope
 
 - **Authentication or permissions.** Spliit has no user accounts, so anyone with the group's link can close or reopen it. There is no owner-only or role-based permission.
-- **Locking group settings.** Editing the name, information, currency and participant names stays allowed while closed; only removing participants is blocked.
+- **Locking other group settings.** Editing the name, currency and participant names, and adding participants, stays allowed while closed; only removing participants and changing the information are blocked.
 - **Activity log entries.** Closing or reopening does not add an entry; no `ActivityType` value is added.
 - **Automatic closing.** No scheduled or automatic closing and no bulk close.
 - **Other screens.** No changes to Stats, global balances or CSV/JSON export for closed groups.
@@ -217,11 +221,12 @@ No files under `.devcontainer/` and no existing migrations are changed.
 
 ### 4.3 Shared logic (`src/lib/api.ts`)
 
-- **`GROUP_CLOSED_MESSAGE` and `assertGroupIsOpen(group)`:** `assertGroupIsOpen` throws `TRPCError({ code: 'FORBIDDEN' })` when `group.isClosed` is true.
+- **`GROUP_CLOSED_MESSAGE` and `assertGroupIsOpen(group, message?)`:** `assertGroupIsOpen` throws `TRPCError({ code: 'FORBIDDEN' })` when `group.isClosed` is true, with `GROUP_CLOSED_MESSAGE` unless another message is given.
 - **`setGroupClosed(groupId, isClosed)`:** runs `prisma.group.updateMany({ where: { id: groupId }, data: { isClosed } })` and returns `count > 0`.
 - **`createExpense`:** calls `assertGroupIsOpen` after loading the group.
 - **`updateExpense` and `deleteExpense`:** check that the expense belongs to the group in the request (`existingExpense.groupId === groupId`), then call `assertGroupIsOpen`. `deleteExpense` now loads the group to do this.
-- **`updateGroup`:** calls `assertGroupIsOpen` only when the update would remove participants.
+- **`updateGroup`:** calls `assertGroupIsOpen` when the update would remove participants, and when it would change the information (`GROUP_CLOSED_INFORMATION_MESSAGE`: "This group is closed. Reopen it to change its information.").
+  - The information counts as changed only if it is sent and differs from the stored value, with stored `null` treated as `''`. The Settings form always sends the field, so saving other settings with the information unchanged still works.
 - **`createRecurringExpenses`:** the query for due recurring links adds `currentFrameExpense: { group: { isClosed: false } }`.
   - Links of closed groups stay open, so the existing catch-up loop creates the missed occurrences after reopening.
   - This function runs whenever `getGroupExpenses` or `getActiveRecurringExpenses` is called.
@@ -234,6 +239,7 @@ No files under `.devcontainer/` and no existing migrations are changed.
 - **Close** opens a confirmation dialog; **Reopen** acts immediately.
 - The `useSetGroupClosed` hook ignores repeated clicks while a request is in flight, invalidates `utils.groups` on success, and shows an error toast on failure.
 - Participant delete buttons are disabled while closed.
+- The Information field is disabled while closed, with the message "This group is closed. Reopen it to edit its information." beneath it. Only the element is disabled, not the form field, so its unchanged value is still submitted.
 
 **All group pages**
 
@@ -244,7 +250,7 @@ No files under `.devcontainer/` and no existing migrations are changed.
 
 - The add and create-from-receipt buttons and the "create the first expense" link are hidden.
 - The create page shows a "group is closed" card.
-- The edit page is read-only, with a disabled `fieldset` and no Save or Delete button.
+- The edit page is read-only, with a disabled `fieldset` and no Save or Delete button. The Paid by, Expense Recurrence and Split mode dropdowns also get `disabled`, because Radix dropdowns open on pointerdown, which browsers still deliver to buttons inside a disabled `fieldset`.
 
 **Balances**
 
@@ -265,12 +271,13 @@ The diagram follows the close path: the user and the Settings control, the confi
 
 ### 4.7 Tests
 
-- **`src/lib/api.test.ts`:** 16 new test cases.
+- **`src/lib/api.test.ts`:** 23 new test cases.
   - `setGroupClosed`: sets both values, is idempotent, reports a missing group.
   - Closed groups reject create, recurring create, create with a receipt, update, delete and participant removal, but allow other group edits.
   - Update and delete are rejected when an open group's ID is paired with a closed group's expense.
   - Open groups still allow create, update and delete.
   - The recurring query filters on `isClosed`.
+  - Information: a closed group rejects changing, clearing or adding it; saves other settings when it is sent unchanged (including stored `null` sent as `''`); an open group saves a change; reopening allows a change again.
 - **`src/trpc/routers/groups/setClosed.procedure.test.ts`:** 4 test cases, 7 runs (two are `it.each`): close and reopen, repeated request, `NOT_FOUND`, invalid input `BAD_REQUEST`.
 - **`src/lib/recurring-closed-groups.test.ts`:** 7 test cases.
   - A closed group generates nothing, while open groups keep generating.
@@ -278,6 +285,14 @@ The diagram follows the close path: the user and the Settings control, the confi
   - Running the pass again after catching up creates no duplicates.
   - Two concurrent catch-up passes create each date once.
   - Closing the group again pauses the series.
+- **`src/app/groups/[groupId]/expenses/edit-expense-form.test.tsx`:** 16 test cases rendering the real edit form with mocked tRPC data.
+  - Closed: Paid by, Expense Recurrence and Split mode are disabled, keep their values, and cannot be opened or changed with the mouse or keyboard; the read-only message replaces Save and Delete.
+  - Open: all three are enabled, and Paid by and Expense Recurrence can be changed.
+  - Reopening enables them again.
+- **`src/components/group-form.test.tsx`:** 6 test cases rendering the real Settings form.
+  - Closed: the Information field is disabled, still shows the text, and shows the explanation; saving a new name submits the information unchanged.
+  - Open: the field is enabled and an edit is submitted.
+  - Reopening makes it editable again.
 
 ## 5. Test results
 
@@ -285,34 +300,41 @@ These are the results of this revision's run on 2026-12-10, except where a row s
 
 ### 5.1 Requirement results
 
-| Requirement                               | Test or verification                                                                                                                                                                                | Type                                                | Result                                                                                     |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| FR1 Close/reopen (server)                 | `setGroupClosed` tests in `src/lib/api.test.ts`; `groups.setClosed` tests in `setClosed.procedure.test.ts`                                                                                          | Jest unit, Prisma mocked                            | Pass                                                                                       |
-| FR1 Close/reopen (UI)                     | A closed group showed its closed status and notice; reopening restored the expense controls and “Mark as paid”                                                                                      | Manual browser                                      | Pass                                                                                       |
-| FR2 Server rejects create/update/delete   | "closed groups › when the group is closed" tests in `src/lib/api.test.ts`                                                                                                                           | Jest unit, Prisma mocked                            | Pass                                                                                       |
-| FR2 Group-mismatch bypass                 | "when an open group is sent with an expense of a closed group" tests                                                                                                                                | Jest unit, Prisma mocked                            | Pass                                                                                       |
-| FR2 Rejection of a save from a stale tab  | Saving from a tab opened before the group was closed                                                                                                                                                | Manual browser                                      | **Not tested manually**; server-side rejection covered only by the mocked unit tests above |
-| FR2 Rejection of a direct API call        | Calling the expense procedures directly, without the UI                                                                                                                                             | Manual                                              | **Not tested manually**; server-side rejection covered only by the mocked unit tests above |
-| FR3 Closed group stays readable           | Expenses, balances and reimbursements stayed visible while closed                                                                                                                                   | Manual browser                                      | Pass                                                                                       |
-| FR3 UI hides expense actions              | Add-expense controls hidden; “Mark as paid” unavailable; attempting to edit an expense showed “This group is closed, so this expense can’t be edited or deleted. Reopen the group to make changes.” | Manual browser                                      | Pass                                                                                       |
-| FR4 Participants kept                     | "rejects removing a participant…" and "still allows editing the group…" tests                                                                                                                       | Jest unit, Prisma mocked                            | Pass                                                                                       |
-| FR4 Participant removal blocked (UI)      | Removing a participant of a closed group was blocked, with a message                                                                                                                                | Manual browser                                      | Pass                                                                                       |
-| FR5 Recurring pause and catch-up          | All 7 tests in `src/lib/recurring-closed-groups.test.ts`                                                                                                                                            | Jest unit, in-memory Prisma stand-in                | Pass                                                                                       |
-| FR5 Filter actually applied               | Copy of `api.ts` without the `isClosed` filter: 5 of the 7 recurring tests fail (the 2 duplicate-safety tests pass either way); unmodified copy passes                                              | Mutation check, Jest (earlier run)                  | Pass                                                                                       |
-| NFR1 Server-side enforcement              | The FR2 and FR4 tests call `src/lib/api.ts` directly, with no UI involved                                                                                                                           | Jest unit, Prisma mocked                            | Pass                                                                                       |
-| Existing behaviour unchanged              | Full `npm test` suite, including the original tests                                                                                                                                                 | Jest unit                                           | Pass                                                                                       |
-| Migration applies to a real database      | `npx prisma migrate status`: 29 migrations, database schema up to date                                                                                                                              | Real database, read-only check (earlier run)        | Pass                                                                                       |
-| Demo data                                 | Read-only queries after `npm run seed:demo`: 1 `final-demo` group, 4 participants, 8 expenses, 27 split rows, 8 activity rows, 1 open recurring link                                                | Real database, read-only check (earlier run)        | Pass                                                                                       |
-| Demo page loads                           | `GET /groups/final-demo/expenses` on the local dev server returned HTTP 200                                                                                                                         | Real server and database, smoke check (earlier run) | Pass                                                                                       |
-| Closed rule against real PostgreSQL       | No automated test runs the feature against a real database                                                                                                                                          | Integration                                         | **Not performed**                                                                          |
-| Full user flow                            | The repository's Playwright end-to-end suite needs Docker, which this environment doesn't have                                                                                                      | End-to-end                                          | **Not performed**                                                                          |
-| App starts in a fresh Codespace on `main` | Requires the feature to be merged first                                                                                                                                                             | Manual                                              | **Not yet performed**                                                                      |
+| Requirement                               | Test or verification                                                                                                                                                                                                                                                  | Type                                                                                          | Result                                                                                     |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| FR1 Close/reopen (server)                 | `setGroupClosed` tests in `src/lib/api.test.ts`; `groups.setClosed` tests in `setClosed.procedure.test.ts`                                                                                                                                                            | Jest unit, Prisma mocked                                                                      | Pass                                                                                       |
+| FR1 Close/reopen (UI)                     | A closed group showed its closed status and notice; reopening restored the expense controls and “Mark as paid”                                                                                                                                                        | Manual browser                                                                                | Pass                                                                                       |
+| FR2 Server rejects create/update/delete   | "closed groups › when the group is closed" tests in `src/lib/api.test.ts`                                                                                                                                                                                             | Jest unit, Prisma mocked                                                                      | Pass                                                                                       |
+| FR2 Group-mismatch bypass                 | "when an open group is sent with an expense of a closed group" tests                                                                                                                                                                                                  | Jest unit, Prisma mocked                                                                      | Pass                                                                                       |
+| FR2 Rejection of a save from a stale tab  | Saving from a tab opened before the group was closed                                                                                                                                                                                                                  | Manual browser                                                                                | **Not tested manually**; server-side rejection covered only by the mocked unit tests above |
+| FR2 Rejection of a direct API call        | Calling the expense procedures directly, without the UI                                                                                                                                                                                                               | Manual                                                                                        | **Not tested manually**; server-side rejection covered only by the mocked unit tests above |
+| FR3 Closed group stays readable           | Expenses, balances and reimbursements stayed visible while closed                                                                                                                                                                                                     | Manual browser                                                                                | Pass                                                                                       |
+| FR3 UI hides expense actions              | Add-expense controls hidden; “Mark as paid” unavailable; attempting to edit an expense showed “This group is closed, so this expense can’t be edited or deleted. Reopen the group to make changes.”                                                                   | Manual browser                                                                                | Pass                                                                                       |
+| FR3 Edit-form dropdowns locked            | `edit-expense-form.test.tsx`: Paid by, Expense Recurrence and Split mode disabled and unopenable when closed, working when open and after reopening                                                                                                                   | Jest component, data mocked                                                                   | Pass                                                                                       |
+| FR3 Dropdown tests detect the bug         | With `disabled={readOnly}` removed, all 9 closed-group dropdown tests fail; restored, all pass                                                                                                                                                                        | Mutation check, Jest                                                                          | Pass                                                                                       |
+| FR3 Edit-form dropdowns (manual)          | After PR #2 was merged: Paid by, Expense Recurrence and Split mode were disabled while closed and worked again after reopening                                                                                                                                        | Manual browser, fresh Codespace on merged `main`                                              | Pass                                                                                       |
+| FR4 Participants kept                     | "rejects removing a participant…" and "still allows editing the group…" tests                                                                                                                                                                                         | Jest unit, Prisma mocked                                                                      | Pass                                                                                       |
+| FR4 Participant removal blocked (UI)      | Removing a participant of a closed group was blocked, with a message                                                                                                                                                                                                  | Manual browser                                                                                | Pass                                                                                       |
+| FR4 Information locked (server)           | "closed groups › group information" tests in `src/lib/api.test.ts`                                                                                                                                                                                                    | Jest unit, Prisma mocked                                                                      | Pass                                                                                       |
+| FR4 Information locked (UI)               | `group-form.test.tsx`: field disabled with explanation when closed, other settings still save, editable when open and after reopening                                                                                                                                 | Jest component                                                                                | Pass                                                                                       |
+| FR4 Information tests detect the bug      | Server check removed: the 4 rejection tests fail. UI lock removed: 3 of the 6 UI tests fail (disabled, explanation, reopen). Both restored: all pass                                                                                                                  | Mutation check, Jest                                                                          | Pass                                                                                       |
+| FR4 Information locked (manual)           | Information disabled while closed; group name and currency still editable; saving other settings worked                                                                                                                                                               | Manual browser, current Codespace on `fix/disable-closed-group-info` with uncommitted changes | Pass (not yet checked in a fresh Codespace)                                                |
+| FR5 Recurring pause and catch-up          | All 7 tests in `src/lib/recurring-closed-groups.test.ts`                                                                                                                                                                                                              | Jest unit, in-memory Prisma stand-in                                                          | Pass                                                                                       |
+| FR5 Filter actually applied               | Copy of `api.ts` without the `isClosed` filter: 5 of the 7 recurring tests fail (the 2 duplicate-safety tests pass either way); unmodified copy passes                                                                                                                | Mutation check, Jest (earlier run)                                                            | Pass                                                                                       |
+| NFR1 Server-side enforcement              | The FR2 and FR4 server tests call `src/lib/api.ts` directly, with no UI involved                                                                                                                                                                                      | Jest unit, Prisma mocked                                                                      | Pass                                                                                       |
+| Existing behaviour unchanged              | Full `npm test` suite, including the original tests                                                                                                                                                                                                                   | Jest unit                                                                                     | Pass                                                                                       |
+| Migration applies to a real database      | `npx prisma migrate status`: 29 migrations, database schema up to date                                                                                                                                                                                                | Real database, read-only check (earlier run)                                                  | Pass                                                                                       |
+| Demo data                                 | Read-only queries after `npm run seed:demo`: 1 `final-demo` group, 4 participants, 8 expenses, 27 split rows, 8 activity rows, 1 open recurring link                                                                                                                  | Real database, read-only check (earlier run)                                                  | Pass                                                                                       |
+| Demo page loads                           | `GET /groups/final-demo/expenses` on the local dev server returned HTTP 200                                                                                                                                                                                           | Real server and database, smoke check (earlier run)                                           | Pass                                                                                       |
+| Closed rule against real PostgreSQL       | No automated test runs the feature against a real database                                                                                                                                                                                                            | Integration                                                                                   | **Not performed**                                                                          |
+| Full user flow                            | The repository's Playwright end-to-end suite needs Docker, which this environment doesn't have                                                                                                                                                                        | End-to-end                                                                                    | **Not performed**                                                                          |
+| App starts in a fresh Codespace on `main` | On merged `main` (PR #1 and PR #2): setup completed, the app started, `/groups/final-demo` loaded with the seeded data, and `npm test` passed 48 suites, 604 tests. Closed-group behaviour, including the expense restrictions and the dropdowns, was checked by hand | Manual, fresh Codespace                                                                       | Pass (does not include the Information fix)                                                |
 
 ### 5.2 Validation commands
 
 | Command                    | Result                                                                                                                                                            |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`                 | 46 suites, 572 tests passed                                                                                                                                       |
+| `npm test`                 | 50 suites, 630 tests passed                                                                                                                                       |
 | `npm run check-types`      | Passed (exit 0)                                                                                                                                                   |
 | `npx oxlint src`           | Exit 0, 0 errors                                                                                                                                                  |
 | `npm run lint`             | 0 errors, 21 warnings. The same 21 warnings, by file and rule, appear when the template's committed versions of those files are linted, so the feature adds none. |
@@ -321,10 +343,13 @@ These are the results of this revision's run on 2026-12-10, except where a row s
 
 ### 5.3 Notes on test types
 
-- **Mocked Prisma.** Every new Jest test runs without a database. `src/lib/api.test.ts` and `setClosed.procedure.test.ts` replace Prisma (or `src/lib/api.ts`) with `jest.fn()` mocks. `recurring-closed-groups.test.ts` uses an in-memory stand-in that applies the query's `isClosed` filter.
+- **Mocked Prisma.** Every new Jest test runs without a database. `src/lib/api.test.ts` and `setClosed.procedure.test.ts` replace Prisma (or `src/lib/api.ts`) with `jest.fn()` mocks. `recurring-closed-groups.test.ts` uses an in-memory stand-in that applies the query's `isClosed` filter. The component tests (`edit-expense-form.test.tsx`, `group-form.test.tsx`) render the real forms in jsdom with mocked data and no server.
 - **What mocked tests show.** They show that the code checks and filters correctly. They do not show that the SQL Prisma generates behaves the same way on PostgreSQL.
 - **Real-database evidence.** The only real-database evidence is the read-only checks listed above.
-- **Manual browser checks.** I checked the closed and reopened states by hand in the browser (the "Manual browser" rows in 5.1): the closed status and notice, expenses, balances and reimbursements still visible, add-expense controls and "Mark as paid" hidden, the read-only message on an attempted edit, participant removal blocked, and the controls restored after reopening. These checks ran on the local development environment, not a fresh Codespace. Saving from a stale tab and direct API calls were not tested manually.
+- **Manual browser checks.** I checked the closed and reopened states by hand in the browser (the "Manual browser" rows in 5.1): the closed status and notice, expenses, balances and reimbursements still visible, add-expense controls and "Mark as paid" hidden, the read-only message on an attempted edit, participant removal blocked, and the controls restored after reopening. These original checks ran on the local development environment.
+- **Fresh-Codespace checks.** After PR #1 and PR #2 were merged, I created a fresh Codespace on `main`. Setup completed, the app started, `/groups/final-demo` loaded with the seeded data, and the full suite passed (48 suites, 604 tests). There I checked the closed-group behaviour by hand again, including the expense restrictions and the Paid by, Expense Recurrence and Split mode dropdowns, which were disabled while closed and worked again after reopening.
+- **Information fix.** Checked by hand only in the current Codespace on `fix/disable-closed-group-info`, with the changes uncommitted: Information was disabled while closed, the group name and currency stayed editable, and saving worked. It has not been checked in a fresh Codespace, because it is not merged yet.
+- **Not tested manually.** Saving from a stale tab and direct API calls; their server-side rejection is covered only by mocked unit tests.
 
 ### 5.4 AI review
 
@@ -337,6 +362,9 @@ AI assistance (ChatGPT for planning, Claude Code for implementation and review) 
 5. **Recurring catch-up (kept, tested).** Closed groups are skipped only by the query filter, and their recurring links are left open. Reopening therefore reuses Spliit's existing catch-up loop instead of adding new logic. Regression tests cover catch-up, anchor days, re-runs and concurrent passes, and the mutation check above shows the tests detect a missing filter.
 6. **Seed safety (fixed).** `seedDemo.ts --reset` refuses to delete a demo group that has receipt documents, so stored files aren't orphaned. A failed rollback no longer hides the original error.
 
+7. **Expense dropdowns in closed groups (fixed, tested).** Found by my own check in a fresh Codespace: Paid by and Expense Recurrence looked disabled but could still be opened and changed. The disabled `fieldset` does not stop Radix dropdowns, which open on pointerdown. The three dropdowns now get `disabled` themselves; the server already rejected the save.
+8. **Information editable in closed groups (fixed, tested).** Found by me: the Information field could still be edited and saved while closed. The field is now disabled with an explanation, and `updateGroup` rejects an information change with `FORBIDDEN`. The group name and currency stay editable by decision.
+
 **Known limitations**
 
 - Anyone with the group link can close or reopen it (see 3.3).
@@ -344,3 +372,15 @@ AI assistance (ChatGPT for planning, Claude Code for implementation and review) 
 - The Stats page still lists a closed group's recurring expenses as active spending.
 - All new automated tests use mocked Prisma. No integration test against a real PostgreSQL database and no end-to-end test was run.
 - Saving from a stale tab and direct API calls were not tested manually; their server-side rejection is covered only by mocked unit tests.
+
+**Behaviour that stays allowed while closed (from the open-vs-closed audit)**
+
+None of these change a closed group's expenses; they are group-level settings or viewing limits, recorded here so the behaviour is explicit.
+
+- **Currency display.** The group currency stays editable by decision. Expense amounts are stored as whole numbers in the currency's smallest unit, and they are displayed by dividing by 10 to the power of the group currency's decimal places (`amountAsDecimal` and `formatCurrency` in `src/lib/utils.ts`). `updateGroup` changes only the group's currency fields, never the expenses. So switching the currency code between currencies with different decimal places, such as US dollars (2) to Japanese yen (0), changes how every stored amount and balance is displayed (by a factor of 100 in that example). A group with no currency code (a custom symbol) is always displayed with 2 decimal places. Spliit's own help text for the field warns about this case.
+- **Group deletion.** Deletion is off unless `ENABLE_GROUP_DELETION` is set (it is commented out in `.env.example`). When it is on, a closed group can still be scheduled for deletion from Settings (`groups.delete` → `scheduleGroupDeletion`, which has no closed check). Scheduling sets `deleteAt` 30 days ahead. Until then the group can be restored (`groups.restore`), and it stays closed. After that date the group, with all its expenses, is deleted the next time the purge job runs: `GET /api/cron/purge-deleted-groups`, which needs `CRON_SECRET` and an external scheduler. Without a scheduler, nothing is purged automatically.
+- **Participants.** Adding and renaming participants stay allowed. Balances are computed only from expenses (`getBalances` in `src/lib/balances.ts`), so adding a participant with no expenses changes no one's balance. Expenses and their splits refer to participants by ID, so a rename changes only the displayed name.
+- **Viewing on the edit page.** On a closed group's expense edit page, the disabled form also disables the buttons that open things. From the code, the expected effects are:
+  - **Receipts** (when expense documents are enabled): thumbnails are still shown, but can't be opened in the full-size view.
+  - **Collapsed sections:** the custom conversion rate and the advanced options can't be expanded if they are collapsed. Each starts open when it holds non-default data: a stored conversion rate, or a split other than even.
+  - This is a code-review finding, not a manual browser test.

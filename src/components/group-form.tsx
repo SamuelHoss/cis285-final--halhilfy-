@@ -239,15 +239,24 @@ export function GroupForm({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>{t('InformationField.label')}</FormLabel>
+                    {/* Disabled on the element only, not in the form state,
+                        so the unchanged value is still sent when other
+                        settings are saved; the server refuses a change. */}
                     <FormControl>
                       <Textarea
                         rows={2}
                         className="text-base"
                         maxLength={GROUP_INFORMATION_MAX}
                         {...field}
+                        disabled={!!group?.isClosed}
                         placeholder={t('InformationField.placeholder')}
                       />
                     </FormControl>
+                    {group?.isClosed && (
+                      <FormDescription>
+                        {t('InformationField.closed')}
+                      </FormDescription>
+                    )}
                     <FormMessage />
                   </FormItem>
                 )}

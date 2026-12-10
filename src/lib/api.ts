@@ -19,10 +19,15 @@ export { randomId }
 // UI. The error is a tRPC FORBIDDEN so the client receives a 403, not a 500.
 export const GROUP_CLOSED_MESSAGE =
   'This group is closed. Reopen it to change its expenses.'
+export const GROUP_CLOSED_INFORMATION_MESSAGE =
+  'This group is closed. Reopen it to change its information.'
 
-function assertGroupIsOpen(group: { isClosed: boolean }) {
+function assertGroupIsOpen(
+  group: { isClosed: boolean },
+  message: string = GROUP_CLOSED_MESSAGE,
+) {
   if (group.isClosed) {
-    throw new TRPCError({ code: 'FORBIDDEN', message: GROUP_CLOSED_MESSAGE })
+    throw new TRPCError({ code: 'FORBIDDEN', message })
   }
 }
 
@@ -408,8 +413,17 @@ export async function updateGroup(
     (p) => !groupFormValues.participants.some((p2) => p2.id === p.id),
   )
   // Deleting a participant cascades to the expenses they paid, so a closed
-  // group keeps its participants. Other group settings can still be edited.
+  // group keeps its participants.
   if (removedParticipants.length > 0) assertGroupIsOpen(existingGroup)
+  // A closed group's information is locked too. The settings form always sends
+  // it, so only a change is refused: saving other settings (name, currency,
+  // participant names) still works. No information is stored as null and
+  // sent back by the form as ''.
+  const informationChanged =
+    groupFormValues.information !== undefined &&
+    groupFormValues.information !== (existingGroup.information ?? '')
+  if (informationChanged)
+    assertGroupIsOpen(existingGroup, GROUP_CLOSED_INFORMATION_MESSAGE)
 
   await logActivity(groupId, ActivityType.UPDATE_GROUP, { participantId })
 

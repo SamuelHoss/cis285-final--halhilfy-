@@ -3,6 +3,7 @@ import {
   createExpense,
   deleteExpense,
   getGroupExpenses,
+  GROUP_CLOSED_INFORMATION_MESSAGE,
   GROUP_CLOSED_MESSAGE,
   setGroupClosed,
   updateExpense,
@@ -396,7 +397,9 @@ describe('closed groups', () => {
     recurrenceRule: 'NONE',
   } as unknown as ExpenseFormValues
 
-  function setUp(groups: Record<string, { isClosed: boolean }>) {
+  function setUp(
+    groups: Record<string, { isClosed: boolean; information?: string | null }>,
+  ) {
     jest
       .mocked(prisma.group.findUnique)
       .mockImplementation((async ({ where }: { where: { id: string } }) =>
@@ -538,6 +541,98 @@ describe('closed groups', () => {
       expect(prisma.expense.delete).toHaveBeenCalledWith(
         expect.objectContaining({ where: { id: 'expense-1' } }),
       )
+    })
+  })
+
+  describe('group information', () => {
+    const groupValues = (overrides: { name?: string; information?: string }) =>
+      ({
+        name: 'Trip',
+        currency: '$',
+        currencyCode: 'USD',
+        participants: [{ id: 'participant-1', name: 'Alice' }],
+        ...overrides,
+      }) as never
+
+    async function expectInformationForbidden(promise: Promise<unknown>) {
+      const error = (await promise.catch((e) => e)) as TRPCError
+      expect(error).toBeInstanceOf(TRPCError)
+      expect(error.code).toBe('FORBIDDEN')
+      expect(error.message).toBe(GROUP_CLOSED_INFORMATION_MESSAGE)
+      expect(prisma.group.update).not.toHaveBeenCalled()
+      expect(prisma.activity.create).not.toHaveBeenCalled()
+    }
+
+    function savedInformation() {
+      return jest.mocked(prisma.group.update).mock.calls[0][0].data.information
+    }
+
+    describe('when the group is closed', () => {
+      it('rejects changing the information', async () => {
+        setUp({ 'group-1': { isClosed: true, information: 'Meet at noon' } })
+        await expectInformationForbidden(
+          updateGroup('group-1', groupValues({ information: 'Meet at one' })),
+        )
+      })
+
+      it('rejects clearing the information', async () => {
+        setUp({ 'group-1': { isClosed: true, information: 'Meet at noon' } })
+        await expectInformationForbidden(
+          updateGroup('group-1', groupValues({ information: '' })),
+        )
+      })
+
+      it('rejects adding information to a group that had none', async () => {
+        setUp({ 'group-1': { isClosed: true, information: null } })
+        await expectInformationForbidden(
+          updateGroup('group-1', groupValues({ information: 'New notes' })),
+        )
+      })
+
+      it('saves other settings when the information is sent unchanged', async () => {
+        setUp({ 'group-1': { isClosed: true, information: 'Meet at noon' } })
+        await updateGroup(
+          'group-1',
+          groupValues({ name: 'Renamed trip', information: 'Meet at noon' }),
+        )
+        expect(prisma.group.update).toHaveBeenCalledTimes(1)
+        expect(prisma.group.update).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({
+              name: 'Renamed trip',
+              information: 'Meet at noon',
+            }),
+          }),
+        )
+      })
+
+      it('treats no stored information and an empty field as unchanged', async () => {
+        setUp({ 'group-1': { isClosed: true, information: null } })
+        await updateGroup('group-1', groupValues({ information: '' }))
+        expect(prisma.group.update).toHaveBeenCalledTimes(1)
+      })
+    })
+
+    describe('when the group is open', () => {
+      it('saves changed information', async () => {
+        setUp({ 'group-1': { isClosed: false, information: 'Meet at noon' } })
+        await updateGroup(
+          'group-1',
+          groupValues({ information: 'Meet at one' }),
+        )
+        expect(savedInformation()).toBe('Meet at one')
+      })
+    })
+
+    it('allows changing the information again after reopening', async () => {
+      setUp({ 'group-1': { isClosed: true, information: 'Meet at noon' } })
+      await expectInformationForbidden(
+        updateGroup('group-1', groupValues({ information: 'Meet at one' })),
+      )
+
+      setUp({ 'group-1': { isClosed: false, information: 'Meet at noon' } })
+      await updateGroup('group-1', groupValues({ information: 'Meet at one' }))
+      expect(savedInformation()).toBe('Meet at one')
     })
   })
 
