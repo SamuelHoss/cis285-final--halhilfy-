@@ -1,81 +1,81 @@
 @startuml data_model
-title Splitit - Final Data Model
+title Spliit - Data Model (prisma/schema.prisma)
 
 hide methods
+hide empty members
 skinparam classAttributeIconSize 0
+skinparam shadowing false
 
 class Group {
-  id : String
+  id : String <<PK>>
   name : String
-  information : String?
-  currency : String
+  information : String? <<Text>>
+  currency : String = "$"
   currencyCode : String?
-  createdAt : DateTime
+  createdAt : DateTime = now()
   deleteAt : DateTime?
-  --
+  .. added by F1 "Close a group" ..
   isClosed : Boolean = false
 }
 
 class Participant {
-  id : String
+  id : String <<PK>>
   name : String
-  groupId : String
+  groupId : String <<FK>>
 }
 
 class Category {
-  id : Int
+  id : Int <<PK, autoincrement>>
   grouping : String
   name : String
 }
 
 class Expense {
-  id : String
-  groupId : String
-  expenseDate : DateTime
+  id : String <<PK>>
+  groupId : String <<FK>>
+  expenseDate : DateTime <<Date>> = CURRENT_DATE
   title : String
-  categoryId : Int
+  categoryId : Int <<FK>> = 0
   amount : Int
   originalAmount : Int?
   originalCurrency : String?
   conversionRate : Decimal?
-  paidById : String
-  isReimbursement : Boolean
-  splitMode : SplitMode
-  createdAt : DateTime
+  paidById : String <<FK>>
+  isReimbursement : Boolean = false
+  splitMode : SplitMode = EVENLY
+  createdAt : DateTime = now()
   notes : String?
-  recurrenceRule : RecurrenceRule?
+  recurrenceRule : RecurrenceRule? = NONE
   recurringExpenseLinkId : String?
 }
 
 class ExpensePaidFor {
-  expenseId : String
-  participantId : String
+  expenseId : String <<PK, FK>>
+  participantId : String <<PK, FK>>
   shares : Int = 1
-  --
-  Primary Key: expenseId + participantId
 }
 
 class ExpenseDocument {
-  id : String
+  id : String <<PK>>
   url : String
   width : Int
   height : Int
-  expenseId : String?
+  expenseId : String? <<FK>>
 }
 
 class RecurringExpenseLink {
-  id : String
+  id : String <<PK>>
   groupId : String
-  currentFrameExpenseId : String
+  currentFrameExpenseId : String <<FK, unique>>
   nextExpenseCreatedAt : DateTime?
   nextExpenseDate : DateTime
   anchorDay : Int?
 }
 
 class Activity {
-  id : String
-  groupId : String
-  time : DateTime
+  id : String <<PK>>
+  groupId : String <<FK>>
+  time : DateTime = now()
   activityType : ActivityType
   participantId : String?
   expenseId : String?
@@ -106,20 +106,46 @@ enum ActivityType {
   RESTORE_GROUP
 }
 
-Group "1" -- "*" Participant
-Group "1" -- "*" Expense
-Group "1" -- "*" Activity
+' Relations declared in prisma/schema.prisma (multiplicity: owner side first)
+Group "1" *-- "0..*" Participant : participants\n(cascade delete)
+Group "1" *-- "0..*" Expense : expenses\n(cascade delete)
+Group "1" *-- "0..*" Activity : activities\n(cascade delete)
 
-Participant "1" -- "*" Expense : paidBy
-Participant "1" -- "*" ExpensePaidFor
-Expense "1" -- "*" ExpensePaidFor
+Participant "1" -- "0..*" Expense : paidBy / expensesPaidBy\n(cascade delete)
+Participant "1" -- "0..*" ExpensePaidFor : expensesPaidFor\n(cascade delete)
+Expense "1" *-- "0..*" ExpensePaidFor : paidFor\n(cascade delete)
 
-Category "0..1" -- "*" Expense
-Expense "0..1" -- "*" ExpenseDocument
-Expense "1" -- "0..1" RecurringExpenseLink
+Category "0..1" -- "0..*" Expense : category
+Expense "0..1" -- "0..*" ExpenseDocument : documents
+Expense "1" -- "0..1" RecurringExpenseLink : currentFrameExpense\n(cascade delete)
 
-SplitMode .. Expense
-RecurrenceRule .. Expense
-ActivityType .. Activity
+Expense ..> SplitMode : splitMode
+Expense ..> RecurrenceRule : recurrenceRule
+Activity ..> ActivityType : activityType
+
+note right of RecurringExpenseLink
+  groupId is a plain column (indexed),
+  not a Prisma relation to Group.
+  nextExpenseCreatedAt = null means the
+  next occurrence has not been created yet.
+end note
+
+note left of Expense
+  recurringExpenseLinkId is a plain column;
+  the link is held by
+  RecurringExpenseLink.currentFrameExpenseId.
+end note
+
+note bottom of Activity
+  participantId and expenseId are plain
+  strings, not Prisma relations.
+end note
+
+note top of Group
+  isClosed is the only field added by this feature
+  (migration 20261210000000_add_group_is_closed,
+  NOT NULL DEFAULT false). Everything else is the
+  original Spliit schema.
+end note
 
 @enduml

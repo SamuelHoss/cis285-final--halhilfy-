@@ -1,3 +1,35 @@
+# CIS 285 Final Project
+
+- **Student:** Hassan Alhilfy
+- **Feature:** Close and reopen groups. A closed group stays fully viewable, but its expenses can't be added, edited or deleted until it is reopened.
+- **Status:** In development on the `feature/halhilfy-final` branch. Not yet merged into `main`.
+
+### What the feature does
+
+- **Close or reopen.** Any group can be closed or reopened from its **Settings** page. Closing asks for confirmation; reopening is immediate.
+- **Visible status.** A closed group shows a "Closed" badge and a notice on every page, and the notice has its own **Reopen group** button.
+- **Read-only while closed.** Expenses, balances and reimbursements stay visible, but add-expense controls and **Mark as paid** are hidden, and the expense edit page is read-only.
+- **Enforced on the server.** Creating, editing or deleting an expense in a closed group is rejected by the server, not just hidden in the UI.
+- **Participants kept.** Participants can't be removed while the group is closed.
+- **Recurring expenses.** They pause while a group is closed. Occurrences that came due while it was closed are added when it is reopened.
+
+### How to try it
+
+1. Start the project using the existing instructions below ([Students: getting started](#students-getting-started)). Setup runs `npm run seed:demo`, which creates the demo group `final-demo`.
+2. Open `/groups/final-demo`.
+3. Go to **Settings** and use **Close group** (confirm in the dialog), then **Reopen group**.
+
+### Links
+
+- **Feature plan:** [`docs/final/feature-plan.md`](docs/final/feature-plan.md)
+- **Pull request:** _PR URL to be added once the pull request is created._
+
+### Credit
+
+This project is based on [Spliit](https://github.com/spliit-app/spliit) by Sebastien Castiel and contributors. The original project's attribution and [MIT license](LICENSE) are preserved; the original documentation follows below.
+
+---
+
 # CIS 285 Final Project Starter (Spliit)
 
 This repository is the **starter template** for the CIS 285 Software Engineering Tools final project at the University of Michigan–Dearborn. It contains [Spliit](https://github.com/spliit-app/spliit) (MIT License, by Sebastien Castiel and contributors), copied from upstream commit [`f293974`](https://github.com/spliit-app/spliit/commit/f293974bb3f0da063c1ced76a4abeb48eddee1e3) (Nov 12, 2026), plus a dev container set up for GitHub Codespaces.
