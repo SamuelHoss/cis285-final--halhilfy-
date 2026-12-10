@@ -192,7 +192,10 @@ export function ExpenseForm({
   runtimeFeatureFlags: RuntimeFeatureFlags
   /**
    * Shows the expense without letting it be saved or deleted, as in a closed
-   * group. Disabling the fields is up to the caller (see EditExpenseForm).
+   * group. The caller disables native fields with a `<fieldset disabled>` (see
+   * EditExpenseForm); the Radix selects below need `disabled` themselves,
+   * because they open on pointerdown, which browsers still fire on disabled
+   * buttons.
    */
   readOnly?: boolean
 }) {
@@ -968,6 +971,7 @@ export function ExpenseForm({
                   <Select
                     onValueChange={field.onChange}
                     defaultValue={getSelectedPayer(field)}
+                    disabled={readOnly}
                   >
                     <SelectTrigger data-testid="paid-by">
                       <SelectValue
@@ -1017,6 +1021,7 @@ export function ExpenseForm({
                       form.setValue('recurrenceRule', value as RecurrenceRule)
                     }}
                     defaultValue={getSelectedRecurrenceRule(field)}
+                    disabled={readOnly}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="NONE" />
@@ -1413,6 +1418,7 @@ export function ExpenseForm({
                               }
                             }}
                             defaultValue={field.value}
+                            disabled={readOnly}
                           >
                             <SelectTrigger data-testid="split-mode">
                               <SelectValue />
