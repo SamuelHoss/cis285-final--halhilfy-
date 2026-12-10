@@ -177,6 +177,7 @@ export function ExpenseForm({
   onSubmit,
   onDelete,
   runtimeFeatureFlags,
+  readOnly = false,
 }: {
   group: NonNullable<AppRouterOutput['groups']['get']['group']>
   categories: AppRouterOutput['categories']['list']['categories']
@@ -189,6 +190,11 @@ export function ExpenseForm({
   onSubmit: (value: ExpenseFormValues, participantId?: string) => Promise<void>
   onDelete?: (participantId?: string) => Promise<void>
   runtimeFeatureFlags: RuntimeFeatureFlags
+  /**
+   * Shows the expense without letting it be saved or deleted, as in a closed
+   * group. Disabling the fields is up to the caller (see EditExpenseForm).
+   */
+  readOnly?: boolean
 }) {
   const t = useTranslations('ExpenseForm')
   const locale = useLocale() as Locale
@@ -316,6 +322,7 @@ export function ExpenseForm({
   const sendEvent = useAnalytics()
 
   const submit = async (values: ExpenseFormValues) => {
+    if (readOnly) return
     sendEvent(
       { event: expense ? 'expense: update' : 'expense: create', props: {} },
       `/groups/${group.id}/expenses`,
@@ -1489,14 +1496,20 @@ export function ExpenseForm({
         )}
 
         <div className="flex flex-col sm:flex-row mt-4 gap-2">
-          <SubmitButton
-            className="w-full sm:w-auto"
-            loadingContent={t(isCreate ? 'creating' : 'saving')}
-          >
-            <Save className="w-4 h-4 mr-2" />
-            {t(isCreate ? 'create' : 'save')}
-          </SubmitButton>
-          {!isCreate && onDelete && (
+          {readOnly ? (
+            <p className="text-sm text-muted-foreground sm:self-center">
+              {t('closedGroup.readOnly')}
+            </p>
+          ) : (
+            <SubmitButton
+              className="w-full sm:w-auto"
+              loadingContent={t(isCreate ? 'creating' : 'saving')}
+            >
+              <Save className="w-4 h-4 mr-2" />
+              {t(isCreate ? 'create' : 'save')}
+            </SubmitButton>
+          )}
+          {!isCreate && onDelete && !readOnly && (
             <DeletePopup
               onDelete={async () => {
                 sendEvent(
@@ -1508,7 +1521,9 @@ export function ExpenseForm({
             ></DeletePopup>
           )}
           <Button variant="ghost" className="w-full sm:w-auto" asChild>
-            <Link href={`/groups/${group.id}`}>{t('cancel')}</Link>
+            <Link href={`/groups/${group.id}`}>
+              {t(readOnly ? 'closedGroup.back' : 'cancel')}
+            </Link>
           </Button>
         </div>
       </form>

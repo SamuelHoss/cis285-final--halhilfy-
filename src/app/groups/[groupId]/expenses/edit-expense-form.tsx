@@ -36,33 +36,40 @@ export function EditExpenseForm({
 
   if (!group || !categories || !expense) return null
 
+  // In a closed group the expense is still shown, so that its details stay
+  // visible, but every field is disabled and saving and deleting are hidden.
+  // The server refuses the change either way. `min-w-0` undoes the fieldset's
+  // default min-content width, which would break the responsive layout.
   return (
-    <ExpenseForm
-      group={group}
-      expense={expense}
-      categories={categories}
-      onSubmit={async (expenseFormValues, participantId) => {
-        await updateExpenseMutateAsync({
-          expenseId,
-          groupId,
-          expenseFormValues,
-          participantId,
-        })
-        utils.groups.expenses.invalidate()
-        utils.groups.stats.invalidate()
-        router.push(`/groups/${group.id}`)
-      }}
-      onDelete={async (participantId) => {
-        await deleteExpenseMutateAsync({
-          expenseId,
-          groupId,
-          participantId,
-        })
-        utils.groups.expenses.invalidate()
-        utils.groups.stats.invalidate()
-        router.push(`/groups/${group.id}`)
-      }}
-      runtimeFeatureFlags={runtimeFeatureFlags}
-    />
+    <fieldset disabled={group.isClosed} className="min-w-0">
+      <ExpenseForm
+        group={group}
+        expense={expense}
+        categories={categories}
+        onSubmit={async (expenseFormValues, participantId) => {
+          await updateExpenseMutateAsync({
+            expenseId,
+            groupId,
+            expenseFormValues,
+            participantId,
+          })
+          utils.groups.expenses.invalidate()
+          utils.groups.stats.invalidate()
+          router.push(`/groups/${group.id}`)
+        }}
+        onDelete={async (participantId) => {
+          await deleteExpenseMutateAsync({
+            expenseId,
+            groupId,
+            participantId,
+          })
+          utils.groups.expenses.invalidate()
+          utils.groups.stats.invalidate()
+          router.push(`/groups/${group.id}`)
+        }}
+        runtimeFeatureFlags={runtimeFeatureFlags}
+        readOnly={group.isClosed}
+      />
+    </fieldset>
   )
 }

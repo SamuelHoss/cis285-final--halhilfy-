@@ -11,6 +11,8 @@ type Props = {
   participants: Participant[]
   currency: Currency
   groupId: string
+  /** False in a closed group, where no reimbursement can be recorded. */
+  canMarkAsPaid?: boolean
 }
 
 export function ReimbursementList({
@@ -18,6 +20,7 @@ export function ReimbursementList({
   participants,
   currency,
   groupId,
+  canMarkAsPaid = true,
 }: Props) {
   const locale = useLocale()
   const t = useTranslations('Balances.Reimbursements')
@@ -44,13 +47,15 @@ export function ReimbursementList({
                 strong: (chunks) => <strong>{chunks}</strong>,
               })}
             </div>
-            <Button variant="link" asChild className="-mx-4 -my-3">
-              <Link
-                href={`/groups/${groupId}/expenses/create?reimbursement=yes&from=${reimbursement.from}&to=${reimbursement.to}&amount=${reimbursement.amount}`}
-              >
-                {t('markAsPaid')}
-              </Link>
-            </Button>
+            {canMarkAsPaid && (
+              <Button variant="link" asChild className="-mx-4 -my-3">
+                <Link
+                  href={`/groups/${groupId}/expenses/create?reimbursement=yes&from=${reimbursement.from}&to=${reimbursement.to}&amount=${reimbursement.amount}`}
+                >
+                  {t('markAsPaid')}
+                </Link>
+              </Button>
+            )}
           </div>
           <div>{formatCurrency(currency, reimbursement.amount, locale)}</div>
         </div>

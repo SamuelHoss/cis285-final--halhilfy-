@@ -1,0 +1,70 @@
+@startuml sequence
+title F1 "Close a group" - Closing a group from Settings
+
+skinparam shadowing false
+autonumber
+
+actor User
+participant "GroupForm\n(Settings page\n/groups/[groupId]/edit)\ngroup-form.tsx" as Settings
+participant "CloseGroupButton\n+ confirmation Dialog\nclose-group-button.tsx" as Button
+participant "useSetGroupClosed\n(hook)" as Hook
+participant "tRPC client +\nReact Query\nsrc/trpc/client.tsx" as Client
+participant "/api/trpc route\n+ appRouter\n(groups router)" as Route
+participant "groups.setClosed\nsetClosed.procedure.ts" as Proc
+participant "setGroupClosed\nsrc/lib/api.ts" as Api
+participant "Prisma Client\nsrc/lib/prisma.ts" as Prisma
+database "PostgreSQL" as DB
+
+User -> Settings : Open group Settings
+Settings -> Button : renders CloseGroupButton (group)
+User -> Button : Click "Close group"
+Button --> User : Show confirmation dialog
+User -> Button : Confirm
+Button -> Hook : setClosed(true)
+note right of Hook
+  Ignored if a request is already
+  in flight (ref guard).
+end note
+Hook -> Client : groups.setClosed.mutateAsync({ groupId, isClosed: true })
+Client -> Route : HTTP POST /api/trpc/groups.setClosed (httpBatchLink, superjson)
+Route -> Proc : route to procedure
+Proc -> Proc : zod: groupId string min(1), isClosed boolean
+
+alt invalid input
+  Proc --> Client : TRPCError BAD_REQUEST
+else valid input
+  Proc -> Api : setGroupClosed(groupId, true)
+  Api -> Prisma : group.updateMany({ where: { id: groupId },\n data: { isClosed: true } })
+  Prisma -> DB : UPDATE "Group" SET "isClosed" = true\nWHERE "id" = groupId
+  DB --> Prisma : rows updated
+  Prisma --> Api : { count }
+  Api --> Proc : count > 0
+
+  alt group not found (count = 0)
+    Proc --> Client : TRPCError NOT_FOUND "Group not found."
+  else group updated
+    Proc --> Route : { isClosed: true }
+    Route --> Client : HTTP 200 response
+  end
+end
+
+alt success
+  Client --> Hook : resolved
+  Hook -> Client : await utils.groups.invalidate()
+  Client -> Route : refetch active group queries\n(e.g. groups.get, groups.getDetails)
+  Route --> Client : group with isClosed = true
+  Client --> Settings : updated group data
+  Hook --> Button : true (close dialog)
+  Settings --> User : Card now offers "Reopen group";\nheader shows "Closed" badge;\nClosedGroupNotice appears;\nexpense actions hidden or read-only
+else error
+  Client --> Hook : rejected
+  Hook --> User : Error toast (dialog stays open)
+end
+
+note over User, Hook
+  Reopening (from the Settings card or from ClosedGroupNotice) uses
+  ReopenGroupButton: it calls setClosed(false) directly, with no
+  confirmation dialog, and follows the same server path with isClosed = false.
+end note
+
+@enduml

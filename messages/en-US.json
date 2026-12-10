@@ -140,7 +140,8 @@
       "add": "Add participant",
       "John": "John",
       "Jane": "Jane",
-      "Jack": "Jack"
+      "Jack": "Jack",
+      "closedGroupParticipant": "This group is closed. Participants can’t be removed until it is reopened."
     },
     "Settings": {
       "title": "Local settings",
@@ -160,6 +161,12 @@
     "Delete": {
       "title": "Delete group",
       "description": "Deleting a group will result in a 30 days deactivation period, after which all data will be permanently deleted and unrecoverable."
+    },
+    "Close": {
+      "title": "Close group",
+      "description": "Closing a group freezes its expenses. Everyone can still see the group, its expenses and balances, but nobody can add, edit or delete expenses until it is reopened. Anyone with access to the group can close or reopen it.",
+      "reopenTitle": "Reopen group",
+      "reopenDescription": "This group is closed. Reopen it to add, edit and delete expenses again. Nothing was lost while it was closed, and recurring expenses that came due in the meantime will be added after reopening."
     }
   },
   "DeleteGroupButton": {
@@ -179,6 +186,25 @@
     "ErrorToast": {
       "title": "Could not restore the group",
       "description": "It may already have been restored, or its deletion date has passed. Reload the page to see its current state."
+    }
+  },
+  "ClosedGroupNotice": {
+    "badge": "Closed",
+    "title": "This group is closed",
+    "description": "You can still view the group, its expenses and balances, but expenses can’t be added, edited or deleted. Reopen the group to make changes again. Recurring expenses that came due while it was closed will be added when it is reopened."
+  },
+  "CloseGroup": {
+    "close": "Close group",
+    "reopen": "Reopen group",
+    "ConfirmDialog": {
+      "title": "Close this group?",
+      "description": "While the group is closed, nobody can add, edit or delete expenses, and recurring expenses are paused. Everything stays visible, and the group can be reopened at any time. Recurring expenses that come due while the group is closed are added once it is reopened.",
+      "confirm": "Close group",
+      "cancel": "Cancel"
+    },
+    "ErrorToast": {
+      "title": "Could not update the group",
+      "description": "Check your connection, then reload the page and try again."
     }
   },
   "ExpenseForm": {
@@ -308,7 +334,13 @@
     "save": "Save",
     "saving": "Saving…",
     "cancel": "Cancel",
-    "reimbursement": "Reimbursement"
+    "reimbursement": "Reimbursement",
+    "closedGroup": {
+      "readOnly": "This group is closed, so this expense can’t be edited or deleted. Reopen the group to make changes.",
+      "back": "Back",
+      "createTitle": "This group is closed",
+      "createDescription": "Expenses can’t be added while the group is closed. Reopen the group to add expenses again."
+    }
   },
   "ExpenseDocumentsInput": {
     "TooBigToast": {

@@ -1,3 +1,4 @@
+import { CloseGroupButton } from '@/components/close-group-button'
 import { DeleteGroupButton } from '@/components/delete-group-button'
 import { SubmitButton } from '@/components/submit-button'
 import { Button } from '@/components/ui/button'
@@ -280,7 +281,8 @@ export function GroupForm({
                               placeholder={t('Participants.new')}
                             />
                             {item.id &&
-                            protectedParticipantIds.includes(item.id) ? (
+                            (group?.isClosed ||
+                              protectedParticipantIds.includes(item.id)) ? (
                               <HoverCard>
                                 <HoverCardTrigger>
                                   <Button
@@ -297,7 +299,11 @@ export function GroupForm({
                                   align="end"
                                   className="text-sm"
                                 >
-                                  {t('Participants.protectedParticipant')}
+                                  {t(
+                                    group?.isClosed
+                                      ? 'Participants.closedGroupParticipant'
+                                      : 'Participants.protectedParticipant',
+                                  )}
                                 </HoverCardContent>
                               </HoverCard>
                             ) : (
@@ -394,6 +400,26 @@ export function GroupForm({
             </Button>
           )}
         </div>
+
+        {group && (
+          <Card className="mt-8">
+            <CardHeader>
+              <CardTitle>
+                {t(group.isClosed ? 'Close.reopenTitle' : 'Close.title')}
+              </CardTitle>
+              <CardDescription>
+                {t(
+                  group.isClosed
+                    ? 'Close.reopenDescription'
+                    : 'Close.description',
+                )}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <CloseGroupButton group={group} />
+            </CardContent>
+          </Card>
+        )}
 
         {enableGroupDeletion && group && !group.deleteAt && (
           <Card className="mt-8 border-red-700">

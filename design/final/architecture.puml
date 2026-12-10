@@ -1,0 +1,101 @@
+@startuml architecture
+title Spliit - Existing Architecture (F1 "Close a group" additions highlighted)
+
+left to right direction
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam defaultTextAlignment center
+
+actor User
+
+node "Browser" {
+  package "App Router client components" as ClientUI {
+    component "Group layout\nlayout.client.tsx\n+ CurrentGroupProvider" as LayoutClient
+    component "GroupHeader\ngroup-header.tsx\n(Closed badge)" as Header
+    component "ClosedGroupNotice\nclosed-group-notice.tsx\n(Reopen button)" as Notice #FFF2CC
+    component "Expense pages\npage.client.tsx, expense-list.tsx,\ncreate-expense-form.tsx,\nedit-expense-form.tsx, expense-form.tsx" as ExpenseUI
+    component "Balances\nbalances-and-reimbursements.tsx,\nreimbursement-list.tsx" as BalancesUI
+    component "Settings\nedit/edit-group.tsx\n+ GroupForm (group-form.tsx)" as Settings
+    component "CloseGroupButton / ReopenGroupButton\nuseSetGroupClosed\nclose-group-button.tsx" as CloseBtn #FFF2CC
+  }
+  component "tRPC React client + React Query\nsrc/trpc/client.tsx (trpc, httpBatchLink, superjson)\nsrc/trpc/query-client.ts" as TrpcClient
+}
+
+node "Next.js 16 server (Node.js)" {
+  component "App Router pages (server components)\nsrc/app/groups/[groupId]/layout.tsx,\nexpenses/create/page.tsx, edit/page.tsx, ...\nsrc/app/cached-functions.ts" as Pages
+  component "next-intl\nmessages/*.json" as I18n
+  component "tRPC route handler\nsrc/app/api/trpc/[trpc]/route.ts\n(fetchRequestHandler)" as TrpcRoute
+
+  package "tRPC (src/trpc)" {
+    component "init.ts\ninitTRPC, superjson,\ncreateTRPCRouter, baseProcedure" as TrpcInit
+    component "appRouter\nrouters/_app.ts" as AppRouter
+    component "groups router\nrouters/groups/index.ts\nget, getDetails, list, create, update,\ndelete, restore, balances, stats, activities" as GroupsRouter
+    component "groups.expenses router\nrouters/groups/expenses/*\nlist, get, create, update, delete" as ExpensesRouter
+    component "groups.setClosed\nsetClosed.procedure.ts" as SetClosed #FFF2CC
+    component "categories router\nrouters/categories" as CategoriesRouter
+  }
+
+  package "Shared logic (src/lib)" {
+    component "api.ts\ndata access + business rules\n(createExpense, updateExpense, deleteExpense,\nupdateGroup, createRecurringExpenses,\nsetGroupClosed*, assertGroupIsOpen*)" as Api
+    component "schemas.ts\nzod groupFormSchema,\nexpenseFormSchema" as Schemas
+    component "balances.ts, recurrence.ts,\nshares.ts, totals.ts, ..." as Helpers
+    component "prisma.ts\nPrismaClient + PrismaPg adapter\n(generated: src/generated/prisma)" as PrismaClient
+  }
+
+  component "Other routes\n/api/s3-upload, /api/cron/purge-deleted-groups,\n/api/health, receipt server action" as OtherRoutes
+}
+
+database "PostgreSQL 17\n(schema: prisma/schema.prisma,\nmigrations: prisma/migrations)" as DB
+cloud "Optional services\n(feature-flagged)\nS3 storage, OpenAI" as External
+
+User --> LayoutClient : uses
+User --> Pages : HTTP page request
+Pages --> LayoutClient : renders
+Pages ..> I18n : translations
+Pages --> Api : getGroup (metadata)
+LayoutClient --> Header
+LayoutClient --> Notice
+LayoutClient --> ExpenseUI
+LayoutClient --> BalancesUI
+LayoutClient --> Settings
+Settings --> CloseBtn : Close/Reopen card
+Notice --> CloseBtn : ReopenGroupButton
+
+Header --> TrpcClient : reads group via context
+ExpenseUI --> TrpcClient : queries + mutations
+BalancesUI --> TrpcClient : queries
+Settings --> TrpcClient : groups.getDetails / groups.update
+CloseBtn --> TrpcClient : groups.setClosed\nthen groups.invalidate()
+
+TrpcClient --> TrpcRoute : HTTP POST/GET /api/trpc
+TrpcRoute --> AppRouter
+AppRouter ..> TrpcInit : built with
+AppRouter --> GroupsRouter
+AppRouter --> CategoriesRouter
+GroupsRouter --> ExpensesRouter
+GroupsRouter --> SetClosed
+GroupsRouter ..> Schemas : zod input
+ExpensesRouter ..> Schemas : zod input
+GroupsRouter --> Api
+ExpensesRouter --> Api
+SetClosed --> Api : setGroupClosed
+CategoriesRouter --> Api
+Api ..> Helpers
+Api --> PrismaClient
+PrismaClient --> DB : SQL
+
+OtherRoutes --> Api
+OtherRoutes ..> External
+OtherRoutes --> PrismaClient
+
+legend right
+  Arrows point from caller to callee.
+  Solid arrows: calls/rendering. Dashed arrows: uses or optional.
+  <back:#FFF2CC>Highlighted</back> = added by F1 "Close a group".
+  Changed by F1 but pre-existing: GroupForm, GroupHeader,
+  expense and balances components, api.ts (* marks new functions).
+  The Close control lives in Settings (GroupForm) and in
+  ClosedGroupNotice; GroupHeader only shows a "Closed" badge.
+endlegend
+
+@enduml
