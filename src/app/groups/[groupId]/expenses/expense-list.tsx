@@ -118,11 +118,13 @@ const ExpenseListForSearch = ({
     return (
       <p className="px-6 text-sm py-6">
         {t('noExpenses')}{' '}
-        <Button variant="link" asChild className="-m-4">
-          <Link href={`/groups/${groupId}/expenses/create`}>
-            {t('createFirst')}
-          </Link>
-        </Button>
+        {!group.isClosed && (
+          <Button variant="link" asChild className="-m-4">
+            <Link href={`/groups/${groupId}/expenses/create`}>
+              {t('createFirst')}
+            </Link>
+          </Button>
+        )}
       </p>
     )
 

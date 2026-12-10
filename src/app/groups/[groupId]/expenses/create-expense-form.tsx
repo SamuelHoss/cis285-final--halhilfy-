@@ -1,8 +1,18 @@
 'use client'
 
+import { Button } from '@/components/ui/button'
+import {
+  Card,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
 import { RuntimeFeatureFlags } from '@/lib/featureFlags'
 import { randomId } from '@/lib/random'
 import { trpc } from '@/trpc/client'
+import { useTranslations } from 'next-intl'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { ExpenseForm } from './expense-form'
@@ -31,8 +41,26 @@ export function CreateExpenseForm({
 
   const utils = trpc.useUtils()
   const router = useRouter()
+  const t = useTranslations('ExpenseForm.closedGroup')
 
   if (!group || !categories) return null
+
+  // Reached by URL, or by a link opened before the group was closed.
+  if (group.isClosed) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('createTitle')}</CardTitle>
+          <CardDescription>{t('createDescription')}</CardDescription>
+        </CardHeader>
+        <CardFooter>
+          <Button variant="secondary" asChild>
+            <Link href={`/groups/${group.id}`}>{t('back')}</Link>
+          </Button>
+        </CardFooter>
+      </Card>
+    )
+  }
 
   return (
     <ExpenseForm
