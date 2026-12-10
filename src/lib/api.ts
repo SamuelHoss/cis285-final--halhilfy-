@@ -8,9 +8,39 @@ import { prisma } from '@/lib/prisma'
 import { randomId } from '@/lib/random'
 import { nextRecurringDate, usesAnchorDay } from '@/lib/recurrence'
 import { ExpenseFormValues, GroupFormValues } from '@/lib/schemas'
+import { TRPCError } from '@trpc/server'
 
 // Re-exported for backwards compatibility with existing server-side importers.
 export { randomId }
+
+// A closed group keeps all its data readable, but its expenses cannot be
+// created, changed or deleted until it is reopened. This is checked here, in
+// the functions every expense mutation goes through, rather than only in the
+// UI. The error is a tRPC FORBIDDEN so the client receives a 403, not a 500.
+export const GROUP_CLOSED_MESSAGE =
+  'This group is closed. Reopen it to change its expenses.'
+
+function assertGroupIsOpen(group: { isClosed: boolean }) {
+  if (group.isClosed) {
+    throw new TRPCError({ code: 'FORBIDDEN', message: GROUP_CLOSED_MESSAGE })
+  }
+}
+
+/**
+ * Closes or reopens a group. Writes the requested state rather than toggling
+ * it, so repeating the request, or two concurrent requests for the same state,
+ * leave the group in that state. Returns false if the group does not exist.
+ *
+ * There is no authentication in this app: like every other group mutation,
+ * anyone with access to the group can call this.
+ */
+export async function setGroupClosed(groupId: string, isClosed: boolean) {
+  const { count } = await prisma.group.updateMany({
+    where: { id: groupId },
+    data: { isClosed },
+  })
+  return count > 0
+}
 
 export async function createGroup(groupFormValues: GroupFormValues) {
   return prisma.group.create({
@@ -44,6 +74,7 @@ export async function createExpense(
 ): Promise<Expense> {
   const group = await getGroup(groupId)
   if (!group) throw new Error(`Invalid group ID: ${groupId}`)
+  assertGroupIsOpen(group)
 
   for (const participant of [
     expenseFormValues.paidBy,
@@ -117,7 +148,15 @@ export async function deleteExpense(
   expenseId: string,
   participantId?: string,
 ) {
+  const group = await getGroup(groupId)
+  if (!group) throw new Error(`Invalid group ID: ${groupId}`)
   const existingExpense = await getExpense(groupId, expenseId)
+  // getExpense looks the expense up by id alone: without this, an expense of a
+  // closed group could be deleted by sending the id of an open group with it.
+  if (!existingExpense || existingExpense.groupId !== groupId)
+    throw new Error(`Invalid expense ID: ${expenseId}`)
+  assertGroupIsOpen(group)
+
   await logActivity(groupId, ActivityType.DELETE_EXPENSE, {
     participantId,
     expenseId,
@@ -218,7 +257,10 @@ export async function updateExpense(
   if (!group) throw new Error(`Invalid group ID: ${groupId}`)
 
   const existingExpense = await getExpense(groupId, expenseId)
-  if (!existingExpense) throw new Error(`Invalid expense ID: ${expenseId}`)
+  // See deleteExpense: the expense must belong to the group that was checked.
+  if (!existingExpense || existingExpense.groupId !== groupId)
+    throw new Error(`Invalid expense ID: ${expenseId}`)
+  assertGroupIsOpen(group)
 
   for (const participant of [
     expenseFormValues.paidBy,
@@ -362,6 +404,13 @@ export async function updateGroup(
   const existingGroup = await getGroup(groupId)
   if (!existingGroup) throw new Error('Invalid group ID')
 
+  const removedParticipants = existingGroup.participants.filter(
+    (p) => !groupFormValues.participants.some((p2) => p2.id === p.id),
+  )
+  // Deleting a participant cascades to the expenses they paid, so a closed
+  // group keeps its participants. Other group settings can still be edited.
+  if (removedParticipants.length > 0) assertGroupIsOpen(existingGroup)
+
   await logActivity(groupId, ActivityType.UPDATE_GROUP, { participantId })
 
   return prisma.group.update({
@@ -372,9 +421,7 @@ export async function updateGroup(
       currency: groupFormValues.currency,
       currencyCode: groupFormValues.currencyCode,
       participants: {
-        deleteMany: existingGroup.participants.filter(
-          (p) => !groupFormValues.participants.some((p2) => p2.id === p.id),
-        ),
+        deleteMany: removedParticipants,
         updateMany: groupFormValues.participants
           .filter((participant) => participant.id !== undefined)
           .map((participant) => ({
@@ -564,6 +611,9 @@ async function createRecurringExpenses() {
         nextExpenseDate: {
           lte: utcDateFromLocal,
         },
+        // Closed groups get no new recurring expenses. Their links stay open,
+        // so occurrences that came due while closed are created on reopening.
+        currentFrameExpense: { group: { isClosed: false } },
       },
       include: {
         currentFrameExpense: {

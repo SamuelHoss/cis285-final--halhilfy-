@@ -1,4 +1,13 @@
-import { getGroupExpenses, updateExpense } from './api'
+import { TRPCError } from '@trpc/server'
+import {
+  createExpense,
+  deleteExpense,
+  getGroupExpenses,
+  GROUP_CLOSED_MESSAGE,
+  setGroupClosed,
+  updateExpense,
+  updateGroup,
+} from './api'
 import { prisma } from './prisma'
 import { ExpenseFormValues } from './schemas'
 
@@ -6,8 +15,14 @@ jest.mock('./prisma', () => ({
   prisma: {
     $transaction: jest.fn(),
     activity: { create: jest.fn() },
-    expense: { findMany: jest.fn(), findUnique: jest.fn(), update: jest.fn() },
-    group: { findUnique: jest.fn() },
+    expense: {
+      create: jest.fn(),
+      delete: jest.fn(),
+      findMany: jest.fn(),
+      findUnique: jest.fn(),
+      update: jest.fn(),
+    },
+    group: { findUnique: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
     recurringExpenseLink: { findMany: jest.fn() },
   },
 }))
@@ -314,5 +329,230 @@ describe('updateExpense', () => {
       nextExpenseDate: new Date(Date.UTC(2025, 0, 22)),
       anchorDay: null,
     })
+  })
+})
+
+describe('setGroupClosed', () => {
+  beforeEach(() => jest.clearAllMocks())
+
+  it.each([true, false])(
+    'writes isClosed = %p and reports the group was found',
+    async (isClosed) => {
+      jest.mocked(prisma.group.updateMany).mockResolvedValue({ count: 1 })
+
+      expect(await setGroupClosed('group-1', isClosed)).toBe(true)
+      expect(prisma.group.updateMany).toHaveBeenCalledWith({
+        where: { id: 'group-1' },
+        data: { isClosed },
+      })
+    },
+  )
+
+  it('is idempotent: repeating a request sends the same absolute write', async () => {
+    jest.mocked(prisma.group.updateMany).mockResolvedValue({ count: 1 })
+
+    await setGroupClosed('group-1', true)
+    await setGroupClosed('group-1', true)
+
+    const calls = jest.mocked(prisma.group.updateMany).mock.calls
+    expect(calls).toHaveLength(2)
+    // The requested state is written, never toggled from the current one.
+    expect(calls[0][0]).toEqual(calls[1][0])
+    expect(calls[1][0]).toEqual({
+      where: { id: 'group-1' },
+      data: { isClosed: true },
+    })
+  })
+
+  it('reports a missing group', async () => {
+    jest.mocked(prisma.group.updateMany).mockResolvedValue({ count: 0 })
+
+    expect(await setGroupClosed('missing', true)).toBe(false)
+  })
+})
+
+describe('closed groups', () => {
+  const participants = [{ id: 'participant-1' }]
+  const expense = {
+    id: 'expense-1',
+    groupId: 'group-1',
+    title: 'Dinner',
+    expenseDate: new Date(Date.UTC(2025, 0, 15)),
+    recurrenceRule: 'NONE',
+    paidFor: [{ expenseId: 'expense-1', participantId: 'participant-1' }],
+    documents: [],
+    recurringExpenseLink: null,
+  }
+  const values = {
+    expenseDate: expense.expenseDate,
+    title: 'Dinner',
+    category: 0,
+    amount: 1000,
+    paidBy: 'participant-1',
+    paidFor: [{ participant: 'participant-1', shares: 1 }],
+    splitMode: 'EVENLY',
+    isReimbursement: false,
+    documents: [],
+    recurrenceRule: 'NONE',
+  } as unknown as ExpenseFormValues
+
+  function setUp(groups: Record<string, { isClosed: boolean }>) {
+    jest
+      .mocked(prisma.group.findUnique)
+      .mockImplementation((async ({ where }: { where: { id: string } }) =>
+        groups[where.id]
+          ? { id: where.id, participants, ...groups[where.id] }
+          : null) as never)
+    jest.mocked(prisma.expense.findUnique).mockResolvedValue(expense as never)
+    jest
+      .mocked(prisma.expense.create)
+      .mockResolvedValue({ id: 'new-expense' } as never)
+    jest.mocked(prisma.expense.update).mockResolvedValue(expense as never)
+  }
+
+  async function expectForbidden(promise: Promise<unknown>) {
+    const error = (await promise.catch((e) => e)) as TRPCError
+    expect(error).toBeInstanceOf(TRPCError)
+    expect(error.code).toBe('FORBIDDEN')
+    expect(error.message).toBe(GROUP_CLOSED_MESSAGE)
+  }
+
+  function expectNothingWritten() {
+    expect(prisma.expense.create).not.toHaveBeenCalled()
+    expect(prisma.expense.update).not.toHaveBeenCalled()
+    expect(prisma.expense.delete).not.toHaveBeenCalled()
+    expect(prisma.activity.create).not.toHaveBeenCalled()
+  }
+
+  beforeEach(() => jest.clearAllMocks())
+
+  describe('when the group is closed', () => {
+    beforeEach(() => setUp({ 'group-1': { isClosed: true } }))
+
+    it('rejects creating an expense', async () => {
+      await expectForbidden(createExpense(values, 'group-1'))
+      expectNothingWritten()
+    })
+
+    it('rejects creating a recurring expense', async () => {
+      await expectForbidden(
+        createExpense(
+          { ...values, recurrenceRule: 'MONTHLY' } as ExpenseFormValues,
+          'group-1',
+        ),
+      )
+      expectNothingWritten()
+    })
+
+    // Receipt extraction only reads the image; the expense it prefills is
+    // saved through createExpense, so it gets the same check.
+    it('rejects saving an expense with a receipt document', async () => {
+      await expectForbidden(
+        createExpense(
+          {
+            ...values,
+            documents: [
+              {
+                id: 'doc-1',
+                url: 'https://uploads.test/receipt.jpg',
+                width: 800,
+                height: 600,
+              },
+            ],
+          } as ExpenseFormValues,
+          'group-1',
+        ),
+      )
+      expectNothingWritten()
+    })
+
+    it('rejects updating an expense', async () => {
+      await expectForbidden(updateExpense('group-1', 'expense-1', values))
+      expectNothingWritten()
+    })
+
+    it('rejects deleting an expense', async () => {
+      await expectForbidden(deleteExpense('group-1', 'expense-1'))
+      expectNothingWritten()
+    })
+
+    it('rejects removing a participant, which would cascade to their expenses', async () => {
+      await expectForbidden(
+        updateGroup('group-1', {
+          name: 'Trip',
+          currency: '$',
+          currencyCode: 'USD',
+          participants: [],
+        } as never),
+      )
+      expect(prisma.group.update).not.toHaveBeenCalled()
+      expect(prisma.activity.create).not.toHaveBeenCalled()
+    })
+
+    it('still allows editing the group without removing participants', async () => {
+      await updateGroup('group-1', {
+        name: 'Renamed trip',
+        currency: '$',
+        currencyCode: 'USD',
+        participants: [{ id: 'participant-1', name: 'Alice' }],
+      } as never)
+      expect(prisma.group.update).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  describe('when an open group is sent with an expense of a closed group', () => {
+    beforeEach(() =>
+      setUp({ 'group-1': { isClosed: true }, 'group-2': { isClosed: false } }),
+    )
+
+    it('rejects the update', async () => {
+      await expect(
+        updateExpense('group-2', 'expense-1', values),
+      ).rejects.toThrow('Invalid expense ID')
+      expectNothingWritten()
+    })
+
+    it('rejects the deletion', async () => {
+      await expect(deleteExpense('group-2', 'expense-1')).rejects.toThrow(
+        'Invalid expense ID',
+      )
+      expectNothingWritten()
+    })
+  })
+
+  describe('when the group is open', () => {
+    beforeEach(() => setUp({ 'group-1': { isClosed: false } }))
+
+    it('creates an expense', async () => {
+      await createExpense(values, 'group-1')
+      expect(prisma.expense.create).toHaveBeenCalledTimes(1)
+    })
+
+    it('updates an expense', async () => {
+      await updateExpense('group-1', 'expense-1', values)
+      expect(prisma.expense.update).toHaveBeenCalledTimes(1)
+    })
+
+    it('deletes an expense', async () => {
+      await deleteExpense('group-1', 'expense-1')
+      expect(prisma.expense.delete).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 'expense-1' } }),
+      )
+    })
+  })
+
+  it('only generates recurring expenses for open groups', async () => {
+    jest.mocked(prisma.recurringExpenseLink.findMany).mockResolvedValue([])
+    jest.mocked(prisma.expense.findMany).mockResolvedValue([])
+
+    await getGroupExpenses('group-1')
+
+    expect(prisma.recurringExpenseLink.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          currentFrameExpense: { group: { isClosed: false } },
+        }),
+      }),
+    )
   })
 })
